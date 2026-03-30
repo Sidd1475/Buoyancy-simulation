@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buoyancy Simulator - Archimedes' Principle Interactive Demonstration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a472a;
+            --primary-light: #2d6a41;
+            --accent: #00d4ff;
+            --accent-dark: #0099cc;
+            --warning: #ff6b6b;
+            --success: #51cf66;
+            --neutral: #64748b;
+            --bg-dark: #0f1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --border: #30363d;
+            --water: #00a8ff;
+            --water-dark: #0080cc;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* ============= HEADER ============= */
+        header {
+            background: rgba(15, 17, 23, 0.8);
+            border-bottom: 2px solid var(--primary);
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 300;
+        }
+
+        /* ============= MAIN LAYOUT ============= */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* ============= CANVAS SECTION ============= */
+        .canvas-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .tank-container {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .tank-container:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: linear-gradient(180deg, #1a2a3a 0%, #0f1820 100%);
+            border-radius: 8px;
+            cursor: grab;
+            border: 1px solid var(--border);
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        .canvas-label {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* ============= CONTROLS SECTION ============= */
+        .controls-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .control-group {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-group:hover {
+            border-color: var(--primary-light);
+            background: rgba(45, 106, 65, 0.05);
+        }
+
+        .control-group h3 {
+            color: var(--accent);
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group h3::before {
+            content: '';
+            width: 3px;
+            height: 18px;
+            background: linear-gradient(180deg, var(--accent) 0%, var(--primary-light) 100%);
+            border-radius: 2px;
+        }
+
+        /* ============= SLIDERS ============= */
+        .slider-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .slider-label span {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .slider-value {
+            color: var(--accent);
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--neutral) 0%, var(--border) 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+            transition: all 0.2s ease;
+            border: 2px solid var(--bg-tertiary);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            transform: scale(1.15);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+            transition: all 0.2s ease;
+            border: 2px solid var(--bg-tertiary);
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            transform: scale(1.15);
+        }
+
+        /* ============= BUTTONS ============= */
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.2);
+        }
+
+        /* ============= PRESETS ============= */
+        .preset-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .preset-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            flex: 1;
+            min-width: 90px;
+        }
+
+        /* ============= STATS PANEL ============= */
+        .stats-panel {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.05) 0%, rgba(45, 106, 65, 0.05) 100%);
+            border: 2px solid var(--primary-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-unit {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* ============= STATE INDICATOR ============= */
+        .state-indicator {
+            grid-column: 1 / -1;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .state-indicator.floating {
+            background: rgba(81, 207, 102, 0.2);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .state-indicator.sinking {
+            background: rgba(255, 107, 107, 0.2);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .state-indicator.neutral {
+            background: rgba(100, 116, 139, 0.2);
+            border-color: var(--neutral);
+            color: var(--neutral);
+        }
+
+        .state-indicator.submerged {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ============= FORCES PANEL ============= */
+        .forces-panel {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .forces-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .force-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 3px solid;
+            transition: all 0.3s ease;
+        }
+
+        .force-item.weight {
+            border-color: var(--warning);
+        }
+
+        .force-item.buoyancy {
+            border-color: var(--success);
+        }
+
+        .force-item.net {
+            grid-column: 1 / -1;
+            border-color: var(--accent);
+        }
+
+        .force-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .force-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .force-item.weight .force-value {
+            color: var(--warning);
+        }
+
+        .force-item.buoyancy .force-value {
+            color: var(--success);
+        }
+
+        .force-item.net .force-value {
+            color: var(--accent);
+        }
+
+        /* ============= RESPONSIVE DESIGN ============= */
+        @media (max-width: 1200px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 1rem 1.5rem;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+            }
+
+            main {
+                padding: 1rem;
+                gap: 1rem;
+            }
+
+            .control-group,
+            .tank-container {
+                padding: 1rem;
+            }
+
+            .stats-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+
+            .preset-group {
+                gap: 0.5rem;
+            }
+
+            .preset-btn {
+                min-width: 70px;
+                font-size: 0.8rem;
+                padding: 0.4rem 0.8rem;
+            }
+        }
+
+        /* ============= ANIMATIONS ============= */
+        @keyframes pulse-glow {
+            0%, 100% {
+                filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.3));
+            }
+            50% {
+                filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.6));
+            }
+        }
+
+        .tank-container:hover {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes slide-in {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .control-group,
+        .stats-panel {
+            animation: slide-in 0.5s ease-out;
+        }
+
+        /* ============= TOOLTIPS ============= */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            border-bottom: 1px dotted var(--text-secondary);
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: var(--text-primary);
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            z-index: 1000;
+            border: 1px solid var(--accent);
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>⚗️ Buoyancy Simulator</h1>
+        <p class="subtitle">Explore Archimedes' Principle with Interactive Physics</p>
+    </header>
+
+    <main>
+        <!-- LEFT: CANVAS -->
+        <div class="canvas-section">
+            <div class="tank-container">
+                <canvas id="simulationCanvas" width="600" height="500"></canvas>
+                <div class="canvas-label">Drag objects to move them • Watch the forces in real time</div>
+            </div>
+        </div>
+
+        <!-- RIGHT: CONTROLS & STATS -->
+        <div class="controls-section">
+            <!-- Object Controls -->
+            <div class="control-group">
+                <h3>Object Properties</h3>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Object Density</span>
+                        <span class="slider-value"><span id="objectDensityValue">800</span> kg/m³</span>
+                    </div>
+                    <input type="range" id="objectDensity" min="100" max="3000" value="800" step="50">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Object Volume</span>
+                        <span class="slider-value"><span id="objectVolumeValue">1000</span> cm³</span>
+                    </div>
+                    <input type="range" id="objectVolume" min="200" max="3000" value="1000" step="100">
+                </div>
+            </div>
+
+            <!-- Fluid Controls -->
+            <div class="control-group">
+                <h3>Fluid Properties</h3>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Liquid Density</span>
+                        <span class="slider-value"><span id="liquidDensityValue">1000</span> kg/m³</span>
+                    </div>
+                    <input type="range" id="liquidDensity" min="500" max="2000" value="1000" step="50">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Water Level</span>
+                        <span class="slider-value"><span id="waterLevelValue">350</span> px</span>
+                    </div>
+                    <input type="range" id="waterLevel" min="150" max="420" value="350" step="10">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Gravity</span>
+                        <span class="slider-value"><span id="gravityValue">9.8</span> m/s²</span>
+                    </div>
+                    <input type="range" id="gravity" min="1" max="25" value="9.8" step="0.1">
+                </div>
+
+                <div class="preset-group">
+                    <button class="preset-btn btn-secondary" onclick="setFluidPreset('water')">Water</button>
+                    <button class="preset-btn btn-secondary" onclick="setFluidPreset('oil')">Oil</button>
+                    <button class="preset-btn btn-secondary" onclick="setFluidPreset('mercury')">Mercury</button>
+                </div>
+            </div>
+
+            <!-- Statistics Panel -->
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <span class="stat-label">Object Mass</span>
+                    <span class="stat-value"><span id="objectMass">0.80</span></span>
+                    <span class="stat-unit">kilograms</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Submerged Ratio</span>
+                    <span class="stat-value"><span id="submergedRatio">0%</span></span>
+                    <span class="stat-unit">percentage</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Water Displaced</span>
+                    <span class="stat-value"><span id="waterDisplaced">0</span></span>
+                    <span class="stat-unit">cubic centimeters</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Equilibrium State</span>
+                    <div class="state-indicator" id="stateIndicator">Analyzing...</div>
+                </div>
+            </div>
+
+            <!-- Forces Panel -->
+            <div class="forces-panel">
+                <h3 style="color: var(--accent); margin-bottom: 1rem;">⬆️⬇️ Forces Acting</h3>
+                <div class="forces-grid">
+                    <div class="force-item weight">
+                        <div class="force-label">⬇️ Weight (Gravity)</div>
+                        <div class="force-value"><span id="weightForce">0.00</span> N</div>
+                    </div>
+                    <div class="force-item buoyancy">
+                        <div class="force-label">⬆️ Buoyant Force</div>
+                        <div class="force-value"><span id="buoyantForce">0.00</span> N</div>
+                    </div>
+                    <div class="force-item net">
+                        <div class="force-label">🎯 Net Force</div>
+                        <div class="force-value"><span id="netForce">0.00</span> N</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button class="btn-primary" onclick="resetSimulation()">↻ Reset</button>
+                <button class="btn-secondary" onclick="togglePause()">⏸ Pause</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ============================================================
+        // PHYSICS ENGINE - Core buoyancy simulation logic
+        // ============================================================
+        class PhysicsEngine {
+            constructor() {
+                this.g = 9.8; // m/s² (can be adjusted)
+                this.damping = 0.98; // Friction/damping
+                this.maxVelocity = 300; // px/s (limit for stability)
+            }
+
+            calculateWeight(density, volume) {
+                // Weight = density × volume × gravity
+                // Convert: volume in cm³ to m³ (×10⁻⁶), density in kg/m³
+                const volumeM3 = (volume * 1e-6); // cm³ to m³
+                const mass = (density * volumeM3); // kg
+                return mass * this.g; // Newtons
+            }
+
+            calculateBuoyantForce(liquidDensity, displacedVolume) {
+                // Archimedes' Principle: F_b = ρ_liquid × V_displaced × g
+                const volumeM3 = (displacedVolume * 1e-6); // cm³ to m³
+                const mass = (liquidDensity * volumeM3); // kg
+                return mass * this.g; // Newtons
+            }
+
+            calculateNetForce(weight, buoyantForce) {
+                // Net force = buoyant force - weight
+                // Positive = upward acceleration, Negative = downward
+                return buoyantForce - weight;
+            }
+
+            calculateAcceleration(netForce, mass) {
+                // a = F / m
+                if (mass === 0) return 0;
+                return netForce / mass;
+            }
+
+            updateVelocity(velocity, acceleration, deltaTime) {
+                // v = v₀ + a×t
+                let newVelocity = velocity + acceleration * deltaTime;
+                
+                // Apply damping
+                newVelocity *= this.damping;
+
+                // Clamp velocity
+                return Math.max(Math.min(newVelocity, this.maxVelocity), -this.maxVelocity);
+            }
+
+            updatePosition(position, velocity, deltaTime) {
+                // p = p₀ + v×t
+                return position + velocity * deltaTime;
+            }
+        }
+
+        // ============================================================
+        // OBJECT CLASS - Represents the draggable object
+        // ============================================================
+        class SimulationObject {
+            constructor(x, y, density, volume) {
+                this.x = x;
+                this.y = y;
+                this.density = density; // kg/m³
+                this.volume = volume; // cm³
+                this.velocityY = 0; // px/s
+                this.velocityX = 0;
+                this.isDragging = false;
+                this.dragOffsetY = 0;
+                this.dragOffsetX = 0;
+                this.rotation = 0; // For slight visual rotation
+            }
+
+            getMass() {
+                // Convert volume (cm³) to m³, multiply by density
+                return (this.volume * 1e-6) * this.density;
+            }
+
+            getSize() {
+                // Calculate block size from volume (cube root for cubic block)
+                // Volume = side³, so side = ∛(volume / 1000) * scale
+                const baseSide = Math.cbrt(this.volume / 1000) * 35;
+                return Math.max(20, Math.min(120, baseSide));
+            }
+
+            setDensity(density) {
+                this.density = Math.max(1, Math.min(3000, density));
+            }
+
+            setVolume(volume) {
+                this.volume = Math.max(50, Math.min(3000, volume));
+            }
+
+            startDrag(mouseX, mouseY) {
+                this.isDragging = true;
+                this.dragOffsetX = mouseX - this.x;
+                this.dragOffsetY = mouseY - this.y;
+            }
+
+            updateDragPosition(mouseX, mouseY) {
+                if (this.isDragging) {
+                    this.x = mouseX - this.dragOffsetX;
+                    this.y = mouseY - this.dragOffsetY;
+                }
+            }
+
+            endDrag() {
+                this.isDragging = false;
+            }
+
+            getColor() {
+                // Color changes based on density with more vibrant colors
+                if (this.density < 400) {
+                    return { main: '#64d5ff', light: '#a8e6ff', dark: '#2ba8d4' }; // Light Blue
+                } else if (this.density < 700) {
+                    return { main: '#66d9ef', light: '#a8f0ff', dark: '#2bb8d9' }; // Cyan
+                } else if (this.density < 1000) {
+                    return { main: '#74d776', light: '#a8f5a8', dark: '#3da83d' }; // Light Green
+                } else if (this.density < 1500) {
+                    return { main: '#f4a460', light: '#ffc077', dark: '#d67a28' }; // Orange
+                } else if (this.density < 2000) {
+                    return { main: '#ff8c42', light: '#ffb380', dark: '#e84d00' }; // Dark Orange
+                } else {
+                    return { main: '#ff5252', light: '#ff7b7b', dark: '#cc0000' }; // Red
+                }
+            }
+        }
+
+        // ============================================================
+        // RENDERER - Handles all canvas drawing
+        // ============================================================
+        class Renderer {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.width = canvas.width;
+                this.height = canvas.height;
+            }
+
+            clear() {
+                // Dark background
+                this.ctx.fillStyle = '#0f1820';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+
+                // Grid pattern (subtle)
+                this.drawGrid();
+            }
+
+            drawGrid() {
+                this.ctx.strokeStyle = 'rgba(100, 116, 139, 0.1)';
+                this.ctx.lineWidth = 1;
+                const gridSize = 50;
+
+                for (let x = 0; x < this.width; x += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.height);
+                    this.ctx.stroke();
+                }
+
+                for (let y = 0; y < this.height; y += gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.width, y);
+                    this.ctx.stroke();
+                }
+            }
+
+            drawWater(waterLevel, liquidDensity, fluidType, time) {
+                let topColor, midColor, bottomColor, surfaceColor;
+
+                if (fluidType === 'water') {
+                    topColor = 'rgba(0,170,255,0.2)';
+                    midColor = 'rgba(0,140,255,0.4)';
+                    bottomColor = 'rgba(0,80,200,0.6)';
+                    surfaceColor = '#00d4ff';
+                } 
+                else if (fluidType === 'oil') {
+                    topColor = 'rgba(255,215,0,0.2)';
+                    midColor = 'rgba(255,180,0,0.4)';
+                    bottomColor = 'rgba(200,140,0,0.6)';
+                    surfaceColor = '#ffd700';
+                } 
+                else if (fluidType === 'mercury') {
+                    topColor = 'rgba(200,200,200,0.2)';
+                    midColor = 'rgba(160,160,160,0.5)';
+                    bottomColor = 'rgba(100,100,100,0.7)';
+                    surfaceColor = '#c0c0c0';
+                }
+
+                const gradient = this.ctx.createLinearGradient(0, waterLevel - 50, 0, this.height);
+                gradient.addColorStop(0, topColor);
+                gradient.addColorStop(0.5, midColor);
+                gradient.addColorStop(1, bottomColor);
+
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, waterLevel, this.width, this.height - waterLevel);
+
+                // 🌊 Animated wave
+                this.ctx.strokeStyle = surfaceColor;
+                this.ctx.lineWidth = 3;
+                this.ctx.beginPath();
+
+                for (let x = 0; x <= this.width; x += 5) {
+                    let wave = Math.sin((x * 0.02) + time * 2) * 3;
+                    this.ctx.lineTo(x, waterLevel + wave);
+                }
+
+                this.ctx.stroke();
+            }
+            drawObject(obj, waterLevel) {
+                const size = obj.getSize();
+                const colors = obj.getColor();
+
+                // Save context state
+                this.ctx.save();
+
+                // Apply slight rotation for dynamic feel
+                this.ctx.translate(obj.x, obj.y);
+                this.ctx.rotate(obj.rotation * 0.02);
+
+                // Draw shadow
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                this.ctx.fillRect(-size / 2, size / 2 + 8, size, size * 0.15);
+
+                // ===== 3D CUBE DRAWING =====
+                // The cube is drawn in isometric perspective for realistic look
+
+                // TOP FACE (visible when above water)
+                if (obj.y - size / 2 < waterLevel) {
+                    // Front face (left side of top)
+                    this.ctx.fillStyle = colors.dark;
+                    this.ctx.fillRect(-size / 2, -size / 2, size * 0.3, size * 0.3);
+                    
+                    // Front face (right side of top)
+                    this.ctx.fillStyle = colors.light;
+                    this.ctx.fillRect(size / 2 - size * 0.3, -size / 2, size * 0.3, size * 0.3);
+                }
+
+                // MAIN FRONT FACE (most visible face)
+                const isInWater = obj.y > waterLevel;
+                this.ctx.fillStyle = colors.main;
+                this.ctx.fillRect(-size / 2, -size / 2, size, size);
+
+                // Add depth with border
+                this.ctx.strokeStyle = colors.dark;
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(-size / 2, -size / 2, size, size);
+
+                // RIGHT FACE (3D effect with shading)
+                this.ctx.fillStyle = colors.dark;
+                this.ctx.beginPath();
+                this.ctx.moveTo(size / 2, -size / 2);
+                this.ctx.lineTo(size / 2 + size * 0.15, -size / 2 - size * 0.15);
+                this.ctx.lineTo(size / 2 + size * 0.15, size / 2 - size * 0.15);
+                this.ctx.lineTo(size / 2, size / 2);
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                // TOP FACE (3D effect)
+                this.ctx.fillStyle = colors.light;
+                this.ctx.beginPath();
+                this.ctx.moveTo(-size / 2, -size / 2);
+                this.ctx.lineTo(size / 2, -size / 2);
+                this.ctx.lineTo(size / 2 + size * 0.15, -size / 2 - size * 0.15);
+                this.ctx.lineTo(-size / 2 + size * 0.15, -size / 2 - size * 0.15);
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                // WATER SUBMERSION EFFECT
+                if (isInWater) {
+                    const waterLine = waterLevel - obj.y;
+                    const submergedHeight = Math.min(waterLine + size / 2, size);
+                    const submergedStart = Math.max(waterLine - obj.y, -size / 2);
+
+                    if (submergedHeight > 0) {
+                        // Submerged portion with water effect
+                        this.ctx.fillStyle = 'rgba(0, 150, 200, 0.25)';
+                        this.ctx.fillRect(-size / 2, submergedStart, size, submergedHeight);
+
+                        // Water surface line on block
+                        this.ctx.strokeStyle = 'rgba(0, 200, 255, 0.6)';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(-size / 2, submergedStart);
+                        this.ctx.lineTo(size / 2, submergedStart);
+                        this.ctx.stroke();
+                    }
+                }
+
+                // HIGHLIGHT/GLOSS
+                if (obj.isDragging) {
+                    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                    this.ctx.fillRect(-size / 2 + 5, -size / 2 + 5, size * 0.3, size * 0.3);
+                }
+
+                // DRAGGING INDICATOR
+                if (obj.isDragging) {
+                    this.ctx.strokeStyle = 'rgba(0, 212, 255, 0.8)';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeRect(-size / 2 - 8, -size / 2 - 8, size + 16, size + 16);
+                    
+                    // Glow effect
+                    this.ctx.shadowColor = 'rgba(0, 212, 255, 0.6)';
+                    this.ctx.shadowBlur = 15;
+                    this.ctx.strokeRect(-size / 2 - 8, -size / 2 - 8, size + 16, size + 16);
+                    this.ctx.shadowBlur = 0;
+                }
+
+                this.ctx.restore();
+            }
+
+            drawForceArrows(obj, forces, waterLevel) {
+                const size = obj.getSize();
+                const arrowLength = 60;
+
+                this.ctx.save();
+                this.ctx.translate(obj.x, obj.y);
+                this.ctx.rotate(obj.rotation * 0.02);
+
+                // Weight arrow (downward) - Red, from bottom center
+                if (forces.weight > 0.1) {
+                    const weightLength = Math.min((forces.weight / 10) * 2, arrowLength);
+                    this.drawArrow(0, size / 2 + 5, 0, size / 2 + 5 + weightLength, '#ff5252', 'Weight');
+                }
+
+                // Buoyant force arrow (upward) - Green, from bottom center
+                if (forces.buoyant > 0.1) {
+                    const buoyantLength = Math.min((forces.buoyant / 10) * 2, arrowLength);
+                    this.drawArrow(0, -size / 2 - 5, 0, -size / 2 - 5 - buoyantLength, '#51cf66', 'Buoyancy');
+                }
+
+                this.ctx.restore();
+            }
+
+            drawArrow(fromX, fromY, toX, toY, color, label) {
+                const headlen = 12;
+                const angle = Math.atan2(toY - fromY, toX - fromX);
+
+                // Draw line
+                this.ctx.strokeStyle = color;
+                this.ctx.lineWidth = 2.5;
+                this.ctx.beginPath();
+                this.ctx.moveTo(fromX, fromY);
+                this.ctx.lineTo(toX, toY);
+                this.ctx.stroke();
+
+                // Draw arrow head
+                this.ctx.fillStyle = color;
+                this.ctx.beginPath();
+                this.ctx.moveTo(toX, toY);
+                this.ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+                this.ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+                this.ctx.closePath();
+                this.ctx.fill();
+            }
+
+            drawTank() {
+                // Tank walls
+                this.ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+                this.ctx.lineWidth = 2;
+                this.ctx.strokeRect(20, 50, this.width - 40, this.height - 70);
+
+                // Corner markers
+                this.ctx.fillStyle = 'rgba(0, 212, 255, 0.2)';
+                const cornerSize = 8;
+                this.ctx.fillRect(20, 50, cornerSize, cornerSize);
+                this.ctx.fillRect(this.width - 28, 50, cornerSize, cornerSize);
+            }
+
+            drawInfo(obj, waterLevel, physics, forces, submergedRatio) {
+                this.ctx.fillStyle = 'rgba(230, 237, 243, 0.9)';
+                this.ctx.font = '12px monospace';
+                this.ctx.textAlign = 'left';
+
+                const infoX = 30;
+                let infoY = this.height - 120;
+                const lineHeight = 15;
+
+                const objectMass = obj.getMass();
+                
+                this.ctx.fillText(`Object Density: ${obj.density.toFixed(0)} kg/m³`, infoX, infoY);
+                infoY += lineHeight;
+                this.ctx.fillText(`Object Mass: ${objectMass.toFixed(4)} kg`, infoX, infoY);
+                infoY += lineHeight;
+                this.ctx.fillText(`Submerged: ${(submergedRatio * 100).toFixed(1)}%`, infoX, infoY);
+                infoY += lineHeight;
+                this.ctx.fillText(`Net Force: ${forces.net.toFixed(2)} N`, infoX, infoY);
+            }
+        }
+
+        // ============================================================
+        // SIMULATION CONTROLLER - Main orchestrator
+        // ============================================================
+        class SimulationController {
+            constructor() {
+                this.canvas = document.getElementById('simulationCanvas');
+                this.physics = new PhysicsEngine();
+                this.renderer = new Renderer(this.canvas);
+                this.object = new SimulationObject(300, 200, 800, 1000);
+                this.fluidType = 'water';
+                this.time = 0; 
+                this.waterLevel = 350;
+                this.liquidDensity = 1000;
+                this.isRunning = true;
+                this.lastFrameTime = Date.now();
+
+                this.setupEventListeners();
+                this.setupSliders();
+                this.setupCanvas();
+                this.update();
+            }
+
+            setupCanvas() {
+                this.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
+                document.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+                document.addEventListener('mouseup', (e) => this.handleMouseUp(e));
+
+                // Touch support
+                this.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e));
+                document.addEventListener('touchmove', (e) => this.handleTouchMove(e));
+                document.addEventListener('touchend', (e) => this.handleTouchEnd(e));
+            }
+
+            setupSliders() {
+                document.getElementById('objectDensity').addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    this.object.setDensity(value);
+                    document.getElementById('objectDensityValue').textContent = value;
+                    this.updateStats();
+                });
+
+                document.getElementById('objectVolume').addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    this.object.setVolume(value);
+                    document.getElementById('objectVolumeValue').textContent = value;
+                    this.updateStats();
+                });
+
+                document.getElementById('liquidDensity').addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    this.liquidDensity = value;
+                    document.getElementById('liquidDensityValue').textContent = value;
+                    this.updateStats();
+                });
+
+                document.getElementById('waterLevel').addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    this.waterLevel = value;
+                    document.getElementById('waterLevelValue').textContent = value;
+                    this.updateStats();
+                });
+
+                document.getElementById('gravity').addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    this.physics.g = value;
+                    document.getElementById('gravityValue').textContent = value.toFixed(1);
+                    this.updateStats();
+                });
+            }
+
+            setupEventListeners() {
+                // Already handled in setupCanvas
+            }
+
+            handleMouseDown(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const mouseX = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+                const mouseY = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+
+                const size = this.object.getSize();
+                const padding = 15;
+
+                // Check if click is within block bounds
+                if (mouseX > this.object.x - size / 2 - padding &&
+                    mouseX < this.object.x + size / 2 + padding &&
+                    mouseY > this.object.y - size / 2 - padding &&
+                    mouseY < this.object.y + size / 2 + padding) {
+                    this.object.startDrag(mouseX, mouseY);
+                }
+            }
+
+            handleMouseMove(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const mouseX = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+                const mouseY = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+
+                this.object.updateDragPosition(mouseX, mouseY);
+            }
+
+            handleMouseUp(e) {
+                this.object.endDrag();
+            }
+
+            handleTouchStart(e) {
+                const touch = e.touches[0];
+                const rect = this.canvas.getBoundingClientRect();
+                const touchX = (touch.clientX - rect.left) * (this.canvas.width / rect.width);
+                const touchY = (touch.clientY - rect.top) * (this.canvas.height / rect.height);
+
+                const size = this.object.getSize();
+                const padding = 15;
+
+                // Check if touch is within block bounds
+                if (touchX > this.object.x - size / 2 - padding &&
+                    touchX < this.object.x + size / 2 + padding &&
+                    touchY > this.object.y - size / 2 - padding &&
+                    touchY < this.object.y + size / 2 + padding) {
+                    this.object.startDrag(touchX, touchY);
+                }
+            }
+
+            handleTouchMove(e) {
+                if (e.touches.length > 0) {
+                    const touch = e.touches[0];
+                    const rect = this.canvas.getBoundingClientRect();
+                    const touchX = (touch.clientX - rect.left) * (this.canvas.width / rect.width);
+                    const touchY = (touch.clientY - rect.top) * (this.canvas.height / rect.height);
+
+                    this.object.updateDragPosition(touchX, touchY);
+                }
+            }
+
+            handleTouchEnd(e) {
+                this.object.endDrag();
+            }
+
+            calculateForces() {
+                const size = this.object.getSize();
+                const blockTop = this.object.y - size / 2;
+                const blockBottom = this.object.y + size / 2;
+
+                // Weight
+                const weight = this.physics.calculateWeight(
+                    this.object.density,
+                    this.object.volume
+                );
+
+                // Submerged height (correct)
+                let submergedHeight = Math.max(0, Math.min(blockBottom - this.waterLevel, size));
+                let submergedRatio = submergedHeight / size;
+
+                let displacedVolume = this.object.volume * submergedRatio;
+                let buoyantForce = this.physics.calculateBuoyantForce(
+                    this.liquidDensity,
+                    displacedVolume
+                );
+
+                let netForce = buoyantForce - weight;
+
+                return {
+                    weight,
+                    buoyant: buoyantForce,
+                    net: netForce,
+                    submergedRatio,
+                    displacedVolume
+                };
+            }
+
+            updatePhysics(deltaTime) {
+                    if (this.object.isDragging) {
+                        this.object.velocityY = 0;
+                        return;
+                    }
+
+                    const forces = this.calculateForces();
+                    const mass = this.object.getMass();
+                    const size = this.object.getSize();
+
+                    // ===== ALWAYS APPLY GRAVITY =====
+                    let acceleration = this.physics.g;
+
+                    // ===== APPLY BUOYANCY (ONLY IN WATER) =====
+                    if (forces.submergedRatio > 0) {
+                        let buoyancyAcc = forces.buoyant / mass;
+                        acceleration -= buoyancyAcc;
+                    }
+
+                    // ===== UPDATE VELOCITY =====
+                    this.object.velocityY += acceleration * deltaTime;
+
+                    // ===== WATER DRAG =====
+                    if (forces.submergedRatio > 0) {
+                        this.object.velocityY *= 0.95;
+                    }
+
+                    // ===== UPDATE POSITION =====
+                    this.object.y += this.object.velocityY;
+
+                    // ===== FLOOR COLLISION =====
+                    const platformY = this.canvas.height - size / 2 - 10;
+
+                    if (this.object.y > platformY) {
+                        this.object.y = platformY;
+                        this.object.velocityY = 0;
+                    }
+
+                    // ===== TOP BOUNDARY =====
+                    if (this.object.y < size / 2) {
+                        this.object.y = size / 2;
+                        this.object.velocityY = 0;
+                    }
+                }
+
+            updateStats() {
+                const forces = this.calculateForces();
+                const objectMass = this.object.getMass();
+
+                // Update mass
+                document.getElementById('objectMass').textContent = objectMass.toFixed(2);
+
+                // Update submerged ratio
+                document.getElementById('submergedRatio').textContent = 
+                    `${(forces.submergedRatio * 100).toFixed(1)}%`;
+
+                // Update water displaced
+                document.getElementById('waterDisplaced').textContent = 
+                    forces.displacedVolume.toFixed(0);
+
+                // Update forces
+                document.getElementById('weightForce').textContent = forces.weight.toFixed(2);
+                document.getElementById('buoyantForce').textContent = forces.buoyant.toFixed(2);
+                document.getElementById('netForce').textContent = forces.net.toFixed(2);
+
+                // Update state indicator
+                const stateIndicator = document.getElementById('stateIndicator');
+                const tolerance = 0.1; // N tolerance for neutral
+
+                stateIndicator.className = 'state-indicator';
+
+                if (forces.submergedRatio < 0.01) {
+                    stateIndicator.className = 'state-indicator';
+                    stateIndicator.textContent = '🌊 Above Water';
+                } else if (forces.submergedRatio >= 1) {
+                    // Fully submerged
+                    if (Math.abs(forces.net) < tolerance) {
+                        stateIndicator.classList.add('neutral');
+                        stateIndicator.textContent = '⚖️ Neutral Buoyancy (Fully Submerged)';
+                    } else if (forces.net > 0) {
+                        stateIndicator.classList.add('floating');
+                        stateIndicator.textContent = '⬆️ Rising (Fully Submerged)';
+                    } else {
+                        stateIndicator.classList.add('sinking');
+                        stateIndicator.textContent = '⬇️ Sinking (Fully Submerged)';
+                    }
+                } else {
+                    // Partially submerged
+                    if (Math.abs(forces.net) < tolerance) {
+                        stateIndicator.classList.add('neutral');
+                        stateIndicator.textContent = '⚖️ Floating at Equilibrium';
+                    } else if (forces.net > 0) {
+                        stateIndicator.classList.add('floating');
+                        stateIndicator.textContent = '⬆️ Floating (Rising)';
+                    } else {
+                        stateIndicator.classList.add('sinking');
+                        stateIndicator.textContent = '⬇️ Sinking';
+                    }
+                }
+            }
+
+            update() {
+                const now = Date.now();
+                const deltaTime = (now - this.lastFrameTime) / 1000; // Convert to seconds
+                this.lastFrameTime = now;
+
+                if (this.isRunning) {
+                    this.updatePhysics(Math.min(deltaTime, 0.016)); // Cap at 16ms
+                    this.updateStats();
+                }
+
+                // Render
+                const forces = this.calculateForces();
+                this.renderer.clear();
+                this.renderer.drawTank();
+                this.time += 0.016;
+
+                this.renderer.drawWater(
+                    this.waterLevel,
+                    this.liquidDensity,
+                    this.fluidType,
+                    this.time
+                );
+                this.renderer.drawObject(this.object, this.waterLevel);
+                this.renderer.drawForceArrows(this.object, forces, this.waterLevel);
+                this.renderer.drawInfo(this.object, this.waterLevel, this.physics, forces, forces.submergedRatio);
+
+                requestAnimationFrame(() => this.update());
+            }
+
+            reset() {
+                this.object.y = 200;
+                this.object.velocityY = 0;
+                this.object.velocityX = 0;
+                this.object.density = 800;
+                this.object.volume = 1000;
+                this.waterLevel = 350;
+                this.liquidDensity = 1000;
+                this.physics.g = 9.8;
+
+                document.getElementById('objectDensity').value = 800;
+                document.getElementById('objectVolume').value = 1000;
+                document.getElementById('liquidDensity').value = 1000;
+                document.getElementById('waterLevel').value = 350;
+                document.getElementById('gravity').value = 9.8;
+
+                document.getElementById('objectDensityValue').textContent = '800';
+                document.getElementById('objectVolumeValue').textContent = '1000';
+                document.getElementById('liquidDensityValue').textContent = '1000';
+                document.getElementById('waterLevelValue').textContent = '350';
+                document.getElementById('gravityValue').textContent = '9.8';
+
+                this.updateStats();
+            }
+
+            togglePause() {
+                this.isRunning = !this.isRunning;
+                document.querySelector('[onclick="togglePause()"]').textContent = 
+                    this.isRunning ? '⏸ Pause' : '▶ Play';
+            }
+        }
+
+        // ============================================================
+        // GLOBAL INITIALIZATION
+        // ============================================================
+        let simulator;
+
+        function initializeSimulation() {
+            simulator = new SimulationController();
+        }
+
+        function setFluidPreset(fluidType) {
+            const densities = {
+                water: 1000,
+                oil: 900,
+                mercury: 13600
+            };
+
+            simulator.fluidType = fluidType;   
+            simulator.liquidDensity = densities[fluidType];
+
+            const liquidDensitySlider = document.getElementById('liquidDensity');
+            liquidDensitySlider.value = densities[fluidType];
+
+            document.getElementById('liquidDensityValue').textContent = densities[fluidType];
+
+            simulator.updateStats();
+        }
+
+        function resetSimulation() {
+            simulator.reset();
+        }
+
+        function togglePause() {
+            simulator.togglePause();
+        }
+
+        function setFluidPreset(fluidType) {
+            const densities = {
+                water: 1000,
+                oil: 900,
+                mercury: 13600
+            };
+
+            const liquidDensitySlider = document.getElementById('liquidDensity');
+            liquidDensitySlider.value = densities[fluidType];
+            simulator.liquidDensity = densities[fluidType];
+            document.getElementById('liquidDensityValue').textContent = densities[fluidType];
+            simulator.updateStats();
+        }
+
+        // Start simulation when page loads
+        window.addEventListener('DOMContentLoaded', initializeSimulation);
+    </script>
+</body>
+</html>
